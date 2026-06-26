@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_GLOBAL_SETTINGS,
+  SHADOWS,
   normalizeHostname,
   resolveOverlayConfig,
   seedOverrideFromGlobal,
@@ -183,5 +184,65 @@ describe("seedOverrideFromGlobal", () => {
     const b = seedOverrideFromGlobal(global);
     expect(a).not.toBe(b);
     expect(a).toEqual(b);
+  });
+});
+
+describe("DEFAULT_GLOBAL_SETTINGS (fresh-install initial state)", () => {
+  // Issue #17: on first install there was effectively no friendly initial
+  // effect — the default was Whisper @ 30%, which felt harsh, and enabling
+  // the "everywhere" toggle wasn't obviously doing anything. The default is
+  // now Dappled @ 15%.
+  const DAPPLED = SHADOWS.find((s) => s.name === "Dappled");
+
+  it("uses Dappled as the default shadow", () => {
+    expect(DAPPLED).toBeDefined();
+    expect(DEFAULT_GLOBAL_SETTINGS.shadow).toBe(DAPPLED!.id);
+    // Guard the literal id too so a reorder/rename of SHADOWS can't silently
+    // change which preset ships as the default.
+    expect(DEFAULT_GLOBAL_SETTINGS.shadow).toBe("041");
+  });
+
+  it("uses 15% (0.15) as the default opacity", () => {
+    expect(DEFAULT_GLOBAL_SETTINGS.opacity).toBe(0.15);
+  });
+
+  it("keeps the default opacity within the popup slider range (0.05–0.8)", () => {
+    // The OpacitySlider runs min 0.05 / max 0.8 / step 0.05; an out-of-range
+    // default would render the slider in an unreachable position.
+    expect(DEFAULT_GLOBAL_SETTINGS.opacity).toBeGreaterThanOrEqual(0.05);
+    expect(DEFAULT_GLOBAL_SETTINGS.opacity).toBeLessThanOrEqual(0.8);
+    expect((DEFAULT_GLOBAL_SETTINGS.opacity * 100) % 5).toBe(0);
+  });
+
+  it("ships inactive — the default only takes effect once the user enables it", () => {
+    expect(DEFAULT_GLOBAL_SETTINGS.active).toBe(false);
+  });
+
+  it("references a shadow id that exists in SHADOWS", () => {
+    expect(
+      SHADOWS.some((s) => s.id === DEFAULT_GLOBAL_SETTINGS.shadow),
+    ).toBe(true);
+  });
+
+  it("is only a FALLBACK — an existing stored selection is preserved, not overwritten", () => {
+    // Both the popup and the content script read storage as
+    //   stored[GLOBAL_STORAGE_KEY] ?? DEFAULT_GLOBAL_SETTINGS
+    // i.e. the default applies only when nothing is stored. This models that:
+    // a user who previously chose Deep @ 50% must keep it after this change.
+    const storedGlobal: GlobalSettings = {
+      active: true,
+      shadow: "063", // Deep
+      opacity: 0.5,
+    };
+    const resolveFromStorage = (
+      stored: GlobalSettings | undefined,
+    ): GlobalSettings => stored ?? DEFAULT_GLOBAL_SETTINGS;
+
+    expect(resolveFromStorage(storedGlobal)).toEqual(storedGlobal);
+    expect(resolveFromStorage(storedGlobal)).not.toEqual(
+      DEFAULT_GLOBAL_SETTINGS,
+    );
+    // Unset/fresh install falls back to the new Dappled @ 15% default.
+    expect(resolveFromStorage(undefined)).toEqual(DEFAULT_GLOBAL_SETTINGS);
   });
 });

@@ -16,8 +16,12 @@ export interface GlobalSettings {
 
 export const DEFAULT_GLOBAL_SETTINGS: GlobalSettings = {
   active: false,
-  shadow: "005",
-  opacity: 0.3,
+  // "041" = Dappled (see SHADOWS). Picked as the friendly initial preset so a
+  // fresh install has a visible-but-soft effect the moment the user enables it.
+  shadow: "041",
+  // 0.15 = 15% — opacity is stored 0–1 (the slider runs 0.05–0.8). A low
+  // starting value avoids the previous default feeling too harsh.
+  opacity: 0.15,
 };
 
 // Per-site override — presence fully replaces global for that hostname.
