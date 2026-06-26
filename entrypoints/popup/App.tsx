@@ -48,21 +48,45 @@ function ShadowGrid({
       <label className="text-xs font-medium text-gray-500 mb-1.5 block">
         Shadow
       </label>
-      <div className="grid grid-cols-4 gap-1.5">
-        {SHADOWS.map((s) => (
-          <button
-            key={s.id}
-            type="button"
-            onClick={() => onChange(s.id)}
-            className={`px-2 py-1.5 text-xs rounded-lg border transition-all duration-150 ${
-              value === s.id
-                ? "border-[#FED12F] bg-[#FFF8D9] text-[#8B6F00] font-medium shadow-sm"
-                : "border-gray-200 bg-white text-gray-500 hover:border-gray-300 hover:bg-gray-50"
-            }`}
-          >
-            {s.name}
-          </button>
-        ))}
+      <div className="grid grid-cols-2 gap-2">
+        {SHADOWS.map((s) => {
+          const selected = value === s.id;
+          // Reuse the same URL resolution the content-script overlay uses
+          // (`web_accessible_resources: ["shadows/*"]`) so the thumbnails
+          // resolve in the BUILT extension, not just in dev.
+          const thumbUrl = browser.runtime.getURL(`/shadows/${s.id}.png`);
+          return (
+            <button
+              key={s.id}
+              type="button"
+              onClick={() => onChange(s.id)}
+              aria-pressed={selected}
+              aria-label={s.name}
+              title={s.name}
+              className={`group relative aspect-square overflow-hidden rounded-lg border transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FED12F] focus-visible:ring-offset-1 ${
+                selected
+                  ? "border-[#FED12F] ring-2 ring-[#FED12F] shadow-sm"
+                  : "border-gray-200 hover:border-gray-300"
+              }`}
+            >
+              <img
+                src={thumbUrl}
+                alt=""
+                aria-hidden="true"
+                className="absolute inset-0 h-full w-full object-cover"
+              />
+              <span
+                className={`absolute inset-x-0 bottom-0 px-2 py-1 text-left text-[11px] font-medium ${
+                  selected
+                    ? "bg-[#FED12F] text-[#8B6F00]"
+                    : "bg-white/80 text-gray-600 group-hover:bg-white/90"
+                }`}
+              >
+                {s.name}
+              </span>
+            </button>
+          );
+        })}
       </div>
     </div>
   );
